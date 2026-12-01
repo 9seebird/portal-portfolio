@@ -416,3 +416,7 @@ docker run --rm -v "%CD%:/w" -w /w portfolio-tools python tools/make_demo_data.p
 ## 라이선스
 
 MIT. `LICENSE` 참고.
+
+## Gemini 우선 백업과 도구 설명 절약
+
+서버 설정, 무료 적용의 한계, Git·배포 명령은 [운영 문서](docs/ai-fallback.md)를 참고하세요.

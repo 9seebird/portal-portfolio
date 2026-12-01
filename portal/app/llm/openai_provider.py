@@ -26,7 +26,16 @@ class OpenAIProvider(Provider):
             raise RuntimeError(
                 "OPENAI_API_KEY 가 설정되지 않았습니다. .env 를 확인하세요."
             )
-        self.client = OpenAI(api_key=key, base_url=base_url or None)
+        from urllib.parse import urlsplit
+        client_kw = {}
+        if os.environ.get("LLM_TIMEOUT_SECONDS"):
+            client_kw["timeout"] = float(os.environ["LLM_TIMEOUT_SECONDS"])
+        if (os.environ.get("OPENAI_FALLBACK_ENABLED") == "1" and
+                urlsplit(base_url or "").hostname == "generativelanguage.googleapis.com"):
+            # When switching, this layer owns retries. Preserve SDK defaults otherwise.
+            client_kw.update(max_retries=0)
+            client_kw.setdefault("timeout", 30)
+        self.client = OpenAI(api_key=key, base_url=base_url or None, **client_kw)
         self.model = model
         self.max_tokens = max_tokens
 

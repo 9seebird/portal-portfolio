@@ -23,11 +23,18 @@ def _build(model: str, max_tokens: int) -> Provider:
     kind = os.environ.get("PROVIDER", "anthropic").strip().lower()
     if kind == "openai":
         from .openai_provider import OpenAIProvider
-        return OpenAIProvider(
+        provider = OpenAIProvider(
             model=model or "gpt-5-nano",
             max_tokens=max_tokens,
             base_url=os.environ.get("OPENAI_BASE_URL"),
         )
+        from urllib.parse import urlsplit
+        from .openai_fallback import enabled
+        if (enabled() and urlsplit(os.environ.get("OPENAI_BASE_URL", "")).hostname
+                == "generativelanguage.googleapis.com"):
+            from .quota_failover import QuotaFailover
+            return QuotaFailover(provider)
+        return provider
     if kind == "anthropic":
         from .anthropic_provider import AnthropicProvider
         return AnthropicProvider(model=model or "claude-opus-5", max_tokens=max_tokens)
@@ -44,7 +51,7 @@ def get_provider() -> Provider:
             os.environ.get("MODEL", "").strip(),
             int(os.environ.get("MAX_TOKENS", "1024")),
         )
-    return _provider
+    return _provider.for_request() if hasattr(_provider, "for_request") else _provider
 
 
 def get_side_provider(model: str = "", max_tokens: int = 512) -> Provider:
@@ -61,7 +68,8 @@ def get_side_provider(model: str = "", max_tokens: int = 512) -> Provider:
     key = (model or "", max_tokens)
     if key not in _side:
         _side[key] = _build(model or os.environ.get("MODEL", "").strip(), max_tokens)
-    return _side[key]
+    provider = _side[key]
+    return provider.for_request() if hasattr(provider, "for_request") else provider
 
 
 def reset() -> None:

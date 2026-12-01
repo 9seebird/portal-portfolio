@@ -20,7 +20,7 @@ import json
 import logging
 import os
 
-from . import llm, memory, registry, titles, uploads, usage
+from . import llm, memory, registry, titles, uploads, usage, tool_context
 from .registry import User
 
 log = logging.getLogger(__name__)
@@ -241,7 +241,8 @@ def chat(user: User, message: str, session_id: str | None = None,
     messages.append({"role": "user",
                      "content": _with_files(message, user, file_ids, session_id)})
 
-    specs = registry.tool_specs(user)
+    context = tool_context.ToolContext(registry.tool_specs(user), message, messages[:-1],
+                                       has_files="[이 대화에 붙은 파일]" in messages[-1]["content"])
     system = _system_prompt(user)
     used_tools: list[str] = []
     links: list[dict] = []
@@ -251,7 +252,7 @@ def chat(user: User, message: str, session_id: str | None = None,
     seen: dict[str, dict] = {}          # 같은 도구를 같은 값으로 또 부르는 것 방지
 
     for _ in range(MAX_TURNS):
-        c = provider.complete(system=system, messages=messages, tools=specs)
+        c = provider.complete(system=system, messages=messages, tools=context.tools)
         _spent(c, provider, user)
 
         # 도구를 부르지 않았다면 최종 답변
@@ -285,7 +286,7 @@ def chat(user: User, message: str, session_id: str | None = None,
                 repeats += 1
                 continue
 
-            result = registry.execute(call.name, call.input, user)
+            result = context.execute(call, user)
             if result.detail_url:
                 links.append({"label": result.summary, "url": result.detail_url})
 
@@ -335,7 +336,8 @@ def chat_stream(user: User, message: str, session_id: str | None = None,
     messages.append({"role": "user",
                      "content": _with_files(message, user, file_ids, session_id)})
 
-    specs = registry.tool_specs(user)
+    context = tool_context.ToolContext(registry.tool_specs(user), message, messages[:-1],
+                                       has_files="[이 대화에 붙은 파일]" in messages[-1]["content"])
     system = _system_prompt(user)
     used_tools: list[str] = []
     links: list[dict] = []
@@ -347,10 +349,10 @@ def chat_stream(user: User, message: str, session_id: str | None = None,
 
     for _ in range(MAX_TURNS):
         try:
-            c = provider.complete(system=system, messages=messages, tools=specs)
-        except Exception as e:  # noqa: BLE001
+            c = provider.complete(system=system, messages=messages, tools=context.tools)
+        except Exception:  # noqa: BLE001
             log.exception("모델 호출 실패")
-            yield {"type": "error", "text": f"모델 호출에 실패했습니다: {e}"}
+            yield {"type": "error", "text": "지금 AI 답변을 받을 수 없습니다. 잠시 후 다시 이용해 주세요."}
             return
         _spent(c, provider, user)
 
@@ -372,7 +374,7 @@ def chat_stream(user: User, message: str, session_id: str | None = None,
         results = []
         repeats = 0
         for call in c.tool_calls:
-            label = registry.tool_label(call.name)
+            label = tool_context.label(call.name)
             yield {"type": "status", "stage": "tool", "text": f"{label} 중",
                    "tool": call.name}
             used_tools.append(call.name)
@@ -386,7 +388,7 @@ def chat_stream(user: User, message: str, session_id: str | None = None,
                 yield {"type": "tool_done", "tool": call.name, "label": label, "ok": True}
                 continue
 
-            result = registry.execute(call.name, call.input, user)
+            result = context.execute(call, user)
             if result.detail_url:
                 links.append({"label": result.summary, "url": result.detail_url})
             log.info("도구 결과 | user=%s tool=%s summary=%s",

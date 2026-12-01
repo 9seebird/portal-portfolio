@@ -22,7 +22,7 @@ from fastapi import (Depends, FastAPI, File, Form, Header, HTTPException,
                      Request, Response, UploadFile)
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import (access, agent, auth, bulk_users, demo, depts, memory, registry,
                services, uploads, usage, users)
@@ -61,7 +61,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=int(os.environ.get("CHAT_MAX_MESSAGE_CHARS", "4000")))
     session_id: str | None = None
     # 챗 입력창에 붙인 파일들. 내용이 아니라 file_id 만 온다.
     file_ids: list[str] = []
@@ -943,7 +943,7 @@ def chat_stream(req: ChatRequest, user: User = Depends(current_user)):
                                         session_id=req.session_id,
                                         file_ids=req.file_ids):
                 yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             logging.exception("스트림 오류")
             err = {"type": "error", "text": "처리 중 오류가 발생했습니다."}
             yield f"data: {json.dumps(err, ensure_ascii=False)}\n\n"

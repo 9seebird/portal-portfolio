@@ -1560,7 +1560,10 @@ async function ask(){
       if(cur) cur.remove();
       ui.txt.className="txt err";
       if(res.status === 401){ onUnauthorized(); return; }
-      ui.txt.textContent = "서버 오류가 발생했습니다.";
+      const failure = await res.json().catch(function(){ return {}; });
+      ui.txt.textContent = res.status === 422
+        ? "질문이 너무 길거나 입력 형식이 올바르지 않습니다. 내용을 줄이거나 긴 자료는 파일로 첨부해 주세요."
+        : (typeof failure.detail === "string" ? failure.detail : "서버 오류가 발생했습니다.");
       return;
     }
     const reader = res.body.getReader(), dec = new TextDecoder();
