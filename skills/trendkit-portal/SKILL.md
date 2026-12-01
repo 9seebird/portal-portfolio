@@ -31,3 +31,8 @@ description: portal-portfolio의 사내 포털 데모 도구 라우팅·Gemini �
 - `portal/`에서 `uv run --python 3.11 python -m unittest test_quota_routing test_agent_routing test_openai_budget test_shared_key_input -v`로 네트워크 없는 검증을 한다.
 - main 기반으로 작업한다. 서버 로그는 소량 조회한다. 기본 배포는 사용자에게 명령을 제공하되,
   사용자가 직접 배포를 요청하면 Git 반영·설정·해당 서비스 배포·상태 확인까지 수행한다.
+
+- 2026-12-01 공용 키로 텍스트·사용자 정의 함수 호출·tool 결과 응답 3건/333토큰을 실제 검증했다.
+  `portfolio` Analytics의 데이터 공유 인센티브 등급이 5건/83 → 8건/416토큰으로 증가해 API usage와 일치했다.
+  검증 범위와 운영 활성화 값은 `docs/ai-fallback.md`에 있다. 이 키/모델/형식의 증거이지 모든 도구의 무료 보장이 아니다.
+  새 키·프로젝트·모델로 바꾸면 검증 상태를 그대로 물려주지 않는다. 키 원문과 실제 직원 자료는 기록하지 않는다.

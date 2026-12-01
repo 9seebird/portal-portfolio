@@ -35,11 +35,40 @@ OpenAI API에는 무료 잔여분만 사용하도록 강제하는 요청 옵션�
 따라서 다른 OpenAI 호출도 같은 통제로 묶거나 별도로 사용량을 확인해야 한다.
 
 계정의 양수 잔액, `portfolio` 프로젝트 입력/출력 공유, 해당 모델의 무료 혜택을 확인해야 한다.
-공식 안내에는 tool use 제외가 있으므로 portal의 실제 도구 요청 무료 정산은 별도 확인이 필요하다.
-이 작업에서는 실제 키로 새 요청을 보내지 않았으며, 무료 도구 정산을 확인했다고 주장하지 않는다.
+공식 안내에는 tool use 제외 문구가 있다. 유료 호스팅 도구까지 무료라고 일반화하지 않는다.
+아래 실측은 이 계정에서 Chat Completions의 사용자 정의 function 스키마와 tool 결과 메시지를 보낸 경우에 한정한다.
 
 - [공유 혜택과 처리 등급 확인](https://help.openai.com/en/articles/10306912-sharing-feedback-evaluation-and-fine-tuning-data-and-api-inputs-and-outputs-with-openai)
 - [백업 모델 사양](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+
+## 2026-12-01 실제 키와 정산 검증
+
+- 사용자가 공용 비공개 파일에 입력한 키를 재사용했다. 기존 Google 키는 교체하지 않았다.
+- API 응답 헤더로 키가 브라우저에서 확인한 `portfolio` 프로젝트에 속함을 대조했다.
+- 조직 Sharing 화면의 일일 무료 토큰 참여 표시와 `portfolio`의 입력/출력 공유 설정을 확인했다.
+- 공식 API의 `gpt-5.4-mini-2026-03-17`에 합계 3건만 요청했다.
+
+| 검증 요청 | 입력 | 출력 | 합계 | 결과 |
+|---|---:|---:|---:|---|
+| 짧은 텍스트 응답 | 10 | 4 | 14 | HTTP 200, OK |
+| 사용자 정의 함수 호출 | 135 | 14 | 149 | HTTP 200, 지정 함수 1회 선택 |
+| 고정된 함수 결과를 받은 최종 응답 | 166 | 4 | 170 | HTTP 200, OK |
+| 합계 | 311 | 22 | 333 | 모두 정상 |
+
+실제 포털 업무나 외부 작업은 실행하지 않았다. 고정된 공개 테스트 데이터만 사용했다.
+프로젝트 Analytics → Usage → 처리 등급에서 **데이터 공유 인센티브 등급**이
+기존 5건/83토큰에서 8건/416토큰(입력 368, 출력 48)으로 증가했다.
+차이 3건/333토큰이 이번 API usage 합계와 일치했다. 잔액 표시는 전후 US$5.00이었다.
+API 응답의 `service_tier=default`나 소수점 반올림 잔액만으로 무료라고 판정하지 않았다.
+
+공유 SQLite 예산에도 검증 333토큰/3건을 기록했다. 비공개 증거 메타데이터는 호스트의
+`/home/koo/server/ai-fallback-budget/verification-20261201.jsonl`에 있으며 키는 포함하지 않는다.
+현재 키/프로젝트/모델/이 요청 형식의 검증이며, 다른 모델·유료 호스팅 도구·향후 설정 변경의 무료 보장은 아니다.
+
+운영 활성화 값은 두 서비스 모두 `OPENAI_FALLBACK_ENABLED=1`,
+`OPENAI_FALLBACK_ELIGIBLE_CONFIRMED=1`이다. portal은 위 함수 호출/결과 메시지의 정산을 확인해
+`OPENAI_FALLBACK_TOOLS_VERIFIED=1`을 적용한다. Gemini 주 모델과 기존 일/월 데모 한도는 유지한다.
+아래 예시의 기본값 0은 새로운 환경에서 검증 없이 켜지 않도록 그대로 둔다.
 
 ## 서버 환경변수
 
