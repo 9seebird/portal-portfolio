@@ -43,6 +43,7 @@ services:
       - .env
     environment:
       OPENAI_FALLBACK_BUDGET_DB: /ai-fallback/budget.sqlite3
+      OPENAI_FALLBACK_KEY_FILE: /ai-fallback/openai-api-key
     volumes:
       - ${OPENAI_FALLBACK_BUDGET_DIR:-/home/koo/server/ai-fallback-budget}:/ai-fallback
       # 계정·서비스·대화 기록. 이 폴더가 사라지면 계정이 전부 사라진다.

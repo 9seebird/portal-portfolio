@@ -19,5 +19,9 @@ description: portal-portfolio의 사내 포털 데모 도구 라우팅·Gemini �
   도구 호출 무료 정산이 확인되지 않으면 `OPENAI_FALLBACK_TOOLS_VERIFIED=0`을 유지한다.
   무료 전용 API 옵션이나 잔액 차감 0 보장을 주장하지 않는다. 백업은 공개 데모에만 적용한다.
 - 기존 데모의 하루 15만/월 300만 토큰 제한은 공유 OpenAI 예산과 별개이며 자동 확대되지 않는다.
-- `portal/`에서 `uv run --python 3.11 python -m unittest test_quota_routing test_agent_routing test_openai_budget -v`로 네트워크 없는 검증을 한다.
-- main 기반으로 작업한다. 서버 로그는 소량 조회하고 배포는 사용자가 실행할 명령을 제공한다.
+- 두 앱의 백업 키는 공용 파일 `/home/koo/server/ai-fallback-budget/openai-api-key`에 한 번 입력할 수 있다.
+  `tools/set_openai_fallback_key.py`가 숨김 입력·0600 저장을 처리한다. 기존 Google 키와 혼동하지 않는다.
+  키 입력 자체를 무료 정산 확인으로 취급하지 않는다.
+- `portal/`에서 `uv run --python 3.11 python -m unittest test_quota_routing test_agent_routing test_openai_budget test_shared_key_input -v`로 네트워크 없는 검증을 한다.
+- main 기반으로 작업한다. 서버 로그는 소량 조회한다. 기본 배포는 사용자에게 명령을 제공하되,
+  사용자가 직접 배포를 요청하면 Git 반영·설정·해당 서비스 배포·상태 확인까지 수행한다.

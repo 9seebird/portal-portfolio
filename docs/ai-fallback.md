@@ -43,6 +43,20 @@ OpenAI API에는 무료 잔여분만 사용하도록 강제하는 요청 옵션�
 
 ## 서버 환경변수
 
+### 나중에 키만 입력하기
+
+두 앱은 공용 파일 `/home/koo/server/ai-fallback-budget/openai-api-key`도 읽는다.
+Ubuntu Termius에서 다음 명령을 실행하고 숨김 입력창에 `portfolio` 프로젝트 키를 한 번 넣는다.
+키는 Git/터미널 명령어 기록/화면에 출력되지 않고 소유자만 읽는 파일로 저장된다.
+
+```bash
+python3 /home/koo/server/portal-portfolio/tools/set_openai_fallback_key.py
+```
+
+컨테이너 안에서는 `/ai-fallback/openai-api-key`로 읽는다. 키 입력만으로 미검증 무료 조건을
+확인 완료 처리하지 않는다. 입력 후 무료 정산 확인과 백업 활성화를 이어서 수행한다.
+기존 환경변수 `OPENAI_FALLBACK_API_KEY`가 비어 있지 않으면 환경변수 값이 우선한다.
+
 서버에서 각 `.env`를 편집한다. 키는 채팅/명령어 인수/공개 Git에 넣지 않는다.
 같은 `portfolio` OpenAI 키를 **새 변수 `OPENAI_FALLBACK_API_KEY`**에 입력한다.
 기존 Gemini 키, 모델명, Google 주소는 그대로 둔다.
@@ -89,7 +103,7 @@ Mac, portal:
 
 ```bash
 cd /Users/axteam/Documents/claude/portal-portfolio
-git add portal/app/agent.py portal/app/main.py portal/app/tool_context.py portal/app/llm portal/docker-compose.yml portal/.env.example portal/static/chat.html portal/test_quota_routing.py portal/test_agent_routing.py portal/test_openai_budget.py docs/ai-fallback.md skills/trendkit-portal/SKILL.md README.md
+git add portal/app/agent.py portal/app/main.py portal/app/tool_context.py portal/app/llm portal/docker-compose.yml portal/.env.example portal/static/chat.html portal/test_quota_routing.py portal/test_agent_routing.py portal/test_openai_budget.py portal/test_shared_key_input.py tools/set_openai_fallback_key.py docs/ai-fallback.md skills/trendkit-portal/SKILL.md README.md
 git diff --cached --stat
 git commit -m "Reduce portal tool context and add budgeted Gemini quota fallback"
 git push origin main
@@ -109,6 +123,9 @@ portal의 기존 `portal-portfolio-main`은 Git 연결 없는 압축본이다.
 위 `portal-portfolio`가 GitHub 원본에 연결된 main 작업 폴더이다. 스킬 변경도 위 커밋에 함께 포함된다.
 
 ## 서버 배포 — 사용자 실행
+
+배포는 기본적으로 사용자가 수행한다. 사용자가 에이전트에게 직접 배포를 요청한 경우에는
+그 요청 범위에서 main 반영·설정 준비·서비스 배포·상태 검증까지 진행한다.
 
 먼저 두 서버 `.env`를 위 조건에 맞게 설정한다. 미확인 플래그는 0을 유지한다.
 두 앱의 주 공급자는 계속 Gemini이다. 공용 디렉터리는 컨테이너 UID가 쓸 수 있어야 한다.
@@ -148,7 +165,7 @@ docker exec triprag-prod-api python -m ingest.openai_fallback
 portal 폴더에서:
 
 ```bash
-uv run --python 3.11 python -m unittest test_quota_routing test_agent_routing test_openai_budget -v
+uv run --python 3.11 python -m unittest test_quota_routing test_agent_routing test_openai_budget test_shared_key_input -v
 ```
 
 여행 저장소에서:
