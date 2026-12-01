@@ -80,10 +80,10 @@ DEMO_PW = os.environ.get("DEMO_PASSWORD", "demo1234")
 DEMO_DEPT = "IT팀"      # 데모 담당자는 IT팀 소속이다 (조직표와 맞춘다)
 
 # 챗 한도.
-#   하루 · IP 당      한 사람이 눌러 볼 만큼. 20번이면 도구도 몇 개 써 본다.
+#   하루 · IP 당      후속 질문까지 체험할 수 있도록 기본 10회. 한국 자정에 갱신한다.
 #   한 달 · 전체 토큰  이건 사람 수와 무관한 **지갑의 한도**다.
 #                      IP 는 바꾸면 그만이라, 위쪽만 두면 결국 뚫린다.
-CHAT_PER_IP_DAY = int(os.environ.get("DEMO_CHAT_PER_IP_DAY", "20"))
+CHAT_PER_IP_DAY = int(os.environ.get("DEMO_CHAT_PER_IP_DAY", "10"))
 TOKENS_PER_MONTH = int(os.environ.get("DEMO_TOKENS_PER_MONTH", "3000000"))
 
 # ★ 하루치도 따로 막는다.

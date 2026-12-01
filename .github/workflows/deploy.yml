@@ -1,36 +1,9 @@
-# =====================================================================
-# 밀어 넣으면 검사하고, 통과하면 배포한다.
-#
-#   main 에 푸시  →  검사 5가지  →  (통과하면) 서버에 배포
-#   PR            →  검사만
-#
-# ── 배포 job 을 뺐다가 다시 넣은 이야기 ────────────────────
-# 한 번 지웠던 job 이다. 그때 이유는 「서버 접속 열쇠를 깃허브에 맡겨야
-# 한다」였고, 대신 서버가 5분마다 물어보는 방식(autodeploy.timer)을 뒀다.
-#
-# 다시 넣은 이유는 그 걱정을 **제대로 없앨 수 있다는 것을 알았기 때문**이다.
-# 배포 전용 열쇠에 강제 명령을 걸면, 그 열쇠로는 셸을 얻을 수 없다.
-#
-#   command="/srv/portal/autodeploy.sh --force",no-pty,no-port-forwarding,...
-#
-# 붙는 순간 배포 스크립트만 돌고 끊긴다. 열쇠가 새어도 남이 할 수 있는 것은
-# 「배포를 한 번 더 돌리는 것」뿐이다. 파일을 읽지도, 명령을 바꾸지도 못한다.
-# 설치 방법은 deploy/github-actions/README.md 에 있다.
-#
-# 그리고 SSH 는 어차피 이미 열려 있었다 — 회사에서도 집에서도 들어간다.
-# 「문을 하나 더 연다」가 애초에 사실이 아니었다.
-#
-# 배포 자체는 서버의 autodeploy.sh 가 한다. 이 파일은 그것을 부르기만 한다.
-# 그래서 헬스체크와 되돌리기가 그대로 살아 있다 — 띄운 뒤 /health 가
-# 대답하지 않으면 서버가 스스로 직전 커밋으로 돌아간다.
-#
-# ★ job ID(check/deploy)를 한글로 적었더니 워크플로가 아예 시작되지 않았다.
-#   깃허브의 job ID 는 **영문·숫자·- ·_ 만** 된다. 화면에 뜨는 이름은
-#   name: 으로 따로 주면 되고, 거기에는 한글을 써도 된다.
-#   증상이 고약했다 — 문법 오류가 아니라 「실행된 작업이 없습니다」로
-#   끝나고, 실패 메일만 계속 왔다.
-# =====================================================================
-name: 검사와 배포
+# main 푸시와 PR은 코드 검사를 실행한다.
+# 운영 서버는 autodeploy.timer로 5분마다 main을 받아 배포한다.
+# GitHub 러너에서 SSH에 직접 닿는 환경에서만 저장소 변수
+# DEPLOY_VIA_SSH=true를 설정해 아래 SSH 배포를 켠다.
+# 검사 성공/SSH 배포 생략은 운영 배포 성공을 뜻하지 않는다.
+name: 코드 검사와 선택 SSH 배포
 
 on:
   push:
@@ -118,6 +91,18 @@ jobs:
           pip install -q -r requirements.txt -r requirements-dev.txt
           pytest -q
 
+      - name: 배포 방식 안내
+        env:
+          SSH_DEPLOY_ENABLED: ${{ vars.DEPLOY_VIA_SSH }}
+        run: |
+          echo '## 코드 검사 통과' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SSH_DEPLOY_ENABLED" = 'true' ]; then
+            echo 'SSH 배포 결과는 별도 배포 job에서 확인하세요.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'GitHub SSH 배포는 사용하지 않습니다. 운영 서버의 autodeploy.timer가 5분마다 main을 확인합니다.' >> "$GITHUB_STEP_SUMMARY"
+            echo '검사 통과가 운영 배포 완료를 뜻하지 않습니다. 서버의 autodeploy.log와 /health를 확인하세요.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   # ── 배포 ─────────────────────────────────────────────────
   #
   # 검사가 통과해야만 돈다(needs). PR 에서는 돌지 않는다 —
@@ -125,7 +110,7 @@ jobs:
   deploy:
     name: 배포
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.DEPLOY_VIA_SSH == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
 
     # 연달아 푸시해도 배포는 겹치지 않게 한 줄로 세운다.

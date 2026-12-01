@@ -18,7 +18,13 @@ description: portal-portfolio의 사내 포털 데모 도구 라우팅·Gemini �
 - 무료 정산은 성공 응답/$0.00 반올림만으로 확정하지 않는다. 실제 처리 등급을 확인한다.
   도구 호출 무료 정산이 확인되지 않으면 `OPENAI_FALLBACK_TOOLS_VERIFIED=0`을 유지한다.
   무료 전용 API 옵션이나 잔액 차감 0 보장을 주장하지 않는다. 백업은 공개 데모에만 적용한다.
+- 공개 AI 체험은 IP당 하루 기본 10회(`DEMO_CHAT_PER_IP_DAY`), 한국 자정 갱신이다.
+  같은 공인 IP는 횟수를 공유한다. 앱 직접 열기는 이 질문 횟수와 별개다. 서버 .env의 기존 값도 같이 변경해야 적용된다.
 - 기존 데모의 하루 15만/월 300만 토큰 제한은 공유 OpenAI 예산과 별개이며 자동 확대되지 않는다.
+- 2026-12-01 운영 서버의 `autodeploy.timer`가 5분마다 이 저장소를 배포하며, User=koo이다.
+  GitHub SSH 22번 접속은 시간 초과를 확인했다. GitHub의 검사 성공을 운영 배포 성공으로 표현하지 않는다.
+  SSH job은 `DEPLOY_VIA_SSH=true`일 때만 실행한다. 타이머는 CI 결과를 기다리지 않으므로 로그·실행 결과·health를 따로 확인한다.
+  확인 명령과 수동 배포/Git 명령은 `docs/demo-deployment.md`를 참고한다.
 - 두 앱의 백업 키는 공용 파일 `/home/koo/server/ai-fallback-budget/openai-api-key`에 한 번 입력할 수 있다.
   `tools/set_openai_fallback_key.py`가 숨김 입력·0600 저장을 처리한다. 기존 Google 키와 혼동하지 않는다.
   키 입력 자체를 무료 정산 확인으로 취급하지 않는다.
